@@ -1,0 +1,52 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/backend
+#
+- name: install node.js and nginx
+  dnf:
+    name: ["@nodejs:22/common", nginx]
+    state: present
+
+- name: copy application code
+  copy:
+    src: /home/control01/clinic/
+    dest: /opt/clinic/
+    owner: yousef
+    group: yousef
+
+- name: install dependencies
+  become_user: yousef
+  command: npm install
+  args:
+    chdir: "/opt/clinic/{{ item }}"
+    creates: "/opt/clinic/{{ item }}/node_modules"
+  loop: [server, client]
+
+- name: copy env file
+  copy:
+    src: .env
+    dest: /opt/clinic/server/.env
+    owner: yousef
+    mode: "0600"
+  notify: restart clinic
+
+- name: create clinic service
+  copy:
+    dest: /etc/systemd/system/clinic.service
+    content: |
+      [Service]
+      User=yousef
+      WorkingDirectory=/opt/clinic/server
+      ExecStart=/usr/bin/npm start
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: restart clinic
+
+- name: start clinic service
+  systemd:
+    name: clinic
+    state: started
+    enabled: true
+    daemon_reload: true

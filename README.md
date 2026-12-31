@@ -35,6 +35,8 @@ npm run dev            # http://localhost:5173
 Each stage is checked off once it is completed and working.
 Each topic will get its own `README.md`, linked from this list.
 
+- [x] [Ansible](ansible/README.md): deploys the app to two web servers and one database server
+
 - [ ] Docker
 - [ ] CI/CD
 - [ ] Terraform

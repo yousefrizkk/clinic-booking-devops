@@ -1,0 +1,17 @@
+all:
+  vars:
+    ansible_user: yousef
+  children:
+    clinic:
+      children:
+        web:
+          hosts:
+            web01:
+              ansible_host: 192.168.20.20
+            web02:
+              ansible_host: 192.168.20.30
+
+        database:
+          hosts:
+            db:
+              ansible_host: 192.168.20.40

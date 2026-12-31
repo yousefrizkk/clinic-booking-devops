@@ -1,0 +1,4 @@
+.env
+vault.yml
+*.bak
+files/.env

@@ -1,0 +1,13 @@
+---
+- name: setup database server
+  hosts: database
+  become: true
+  roles:
+    - database
+
+- name: setup web servers
+  hosts: web
+  become: true
+  roles:
+    - backend
+    - frontend

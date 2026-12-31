@@ -1,0 +1,58 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/database
+#
+- name: install PostgreSQL and tools
+  dnf:
+    name: ["@postgresql:16/server", python3-psycopg2, firewalld]
+    state: present
+
+- name: init database
+  command: postgresql-setup --initdb
+  args:
+    creates: /var/lib/pgsql/data/PG_VERSION
+
+- name: start and enable services
+  service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: [postgresql, firewalld]
+
+- name: listen on the network
+  lineinfile:
+    path: /var/lib/pgsql/data/postgresql.conf
+    regexp: "^#?listen_addresses"
+    line: "listen_addresses = '*'"
+  notify: restart postgresql
+
+- name: allow web servers to log in
+  community.postgresql.postgresql_pg_hba:
+    dest: /var/lib/pgsql/data/pg_hba.conf
+    contype: host
+    databases: clinic
+    users: yousef
+    source: "{{ hostvars[item].ansible_host }}/32"
+    method: scram-sha-256
+  loop: "{{ groups['web'] }}"
+  notify: restart postgresql
+
+- name: open port 5432 for web servers
+  ansible.posix.firewalld:
+    rich_rule: "rule family=ipv4 source address={{ hostvars[item].ansible_host }} port port=5432 protocol=tcp accept"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ groups['web'] }}"
+
+- name: create app user
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: yousef
+    password: "{{ db_password }}"
+
+- name: create app database
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: clinic
+    owner: yousef

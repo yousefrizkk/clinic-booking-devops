@@ -1,0 +1,53 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/frontend
+#
+- name: build client
+  become_user: yousef
+  command: npm run build
+  args:
+    chdir: /opt/clinic/client
+    creates: /opt/clinic/client/dist
+
+- name: publish client files
+  copy:
+    src: /opt/clinic/client/dist/
+    dest: /var/www/clinic/
+    remote_src: true
+
+- name: configure nginx
+  copy:
+    dest: /etc/nginx/conf.d/clinic.conf
+    content: |
+      server {
+          listen 80 default_server;
+          root /var/www/clinic;
+          location /api { proxy_pass http://127.0.0.1:3000; }
+          location / { try_files $uri /index.html; }
+      }
+  notify: restart nginx
+
+- name: tools for firewall and SELinux
+  dnf:
+    name: [firewalld, python3-libsemanage]
+    state: present
+
+- name: allow nginx to reach the server
+  ansible.posix.seboolean:
+    name: httpd_can_network_connect
+    state: true
+    persistent: true
+
+- name: start nginx and firewall
+  service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: [firewalld, nginx]
+
+- name: open port 80
+  ansible.posix.firewalld:
+    service: http
+    permanent: true
+    immediate: true
+    state: enabled
